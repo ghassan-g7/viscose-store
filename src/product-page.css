@@ -1,0 +1,227 @@
+/* ---------- Product pages ----------
+   /a1, /a2, /b1 and /b2 share one layout (src/ProductPage.jsx). On a phone the first screen holds
+   the product name and the embroidery shortcut, the photo, every view and the order bar. On these
+   pages the six page links give way to the photo below 900 px: the logo still leads home, and the
+   other designs are linked under the form. */
+
+:root {
+  --bar-h: 76px;
+  --error: #8f2a2a;
+  /* What surrounds the photo on a phone's first screen: announcement 36 + header 57 + product
+     name 48 + view options 60 + order bar 77 (the bar and its top border). */
+  --product-chrome: 278px;
+}
+
+/* Anything scrolled or focused into view stops above the order bar. */
+html.viscose-product-page { scroll-padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + 20px); }
+html:has(dialog[open]) { overflow: hidden; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+
+/* ---------- Name and embroidery shortcut ---------- */
+.product-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 48px; padding-inline: var(--gutter); }
+.page--product .product-head h1 {
+  min-width: 0; overflow: hidden; font-family: var(--font-arabic); font-size: 1.3rem; line-height: 1.3;
+  letter-spacing: 0; white-space: nowrap; text-overflow: ellipsis;
+}
+.ltr .page--product .product-head h1 { font-family: var(--font-display); font-size: 1.5rem; }
+.product-head__code { font-family: var(--font-display); font-size: 1.75rem; font-weight: 600; }
+.closeup-link {
+  position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 0 12px; border: 1px solid var(--plum); border-radius: 999px;
+  background: var(--white); color: var(--plum); font-size: .84rem; font-weight: 600; white-space: nowrap;
+}
+.closeup-link::after { content: ''; position: absolute; inset: -2px 0; } /* keeps the tap target 44px tall */
+
+/* ---------- Gallery ---------- */
+.product-gallery__frame { position: relative; }
+/* On phones the photo takes what the first screen has left (up to its own 4:5 shape), so the name
+   above it and the view options below it stay in view together with the order bar. */
+.product-gallery__track {
+  display: flex;
+  height: min(125vw, max(300px, calc(100vh - var(--product-chrome))));
+  height: min(125vw, max(300px, calc(100svh - var(--product-chrome))));
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+  background: var(--cream);
+}
+.product-gallery__track::-webkit-scrollbar { display: none; }
+.product-gallery__track:focus-visible { outline-offset: -3px; }
+.product-slide { position: relative; flex: 0 0 100%; height: 100%; margin: 0; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; }
+/* Each photo sets its own crop (--pos) and, for full-length shots a shorter box would cut,
+   --fit: contain (see views in products.js). The video and its poster fill the box. */
+.product-slide img { width: 100%; height: 100%; object-fit: var(--fit, cover); object-position: var(--pos, 50% 50%); }
+.product-slide--video { background: #1d1420; }
+.product-slide--video img, .product-slide--video video { width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
+.play-badge {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: rgba(36, 16, 47, .25); color: #fff; font-size: 1.05rem; font-weight: 600; pointer-events: none;
+}
+.play-badge > span { font-size: .8rem; }
+.product-gallery__count {
+  position: absolute; top: 12px; inset-inline-end: 12px; padding: 2px 10px; border-radius: 999px;
+  background: rgba(36, 16, 47, .72); color: #fff; font-family: var(--font-latin); font-size: .82rem; line-height: 1.8;
+}
+/* Pause and play, on the video itself. */
+.video-toggle {
+  position: absolute; bottom: 14px; inset-inline-start: 14px; display: inline-flex; align-items: center; gap: 8px;
+  min-width: 44px; min-height: 44px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, .45); border-radius: 999px;
+  background: rgba(36, 16, 47, .84); color: #fff; font-weight: 600; line-height: 1.3;
+}
+.video-toggle__icon { font-family: var(--font-latin); font-size: .8rem; letter-spacing: -.1em; }
+
+/* Every view in one row of equal buttons (two to four, per design): nothing to scroll sideways to find. */
+.product-views { display: grid; grid-template-columns: repeat(var(--views, 4), minmax(0, 1fr)); gap: 6px; height: 60px; padding: 8px var(--gutter); }
+.product-views button {
+  display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 44px; padding: 2px 6px;
+  border: 1px solid var(--line-strong); border-radius: 12px; background: transparent; font-size: .78rem; line-height: 1.35; text-align: center;
+}
+.product-views button[aria-current="true"] { border-color: var(--plum); background: var(--plum); color: #fff; }
+
+/* ---------- Price and facts ---------- */
+.product-info { padding: 14px var(--gutter) 4px; }
+.product-info .eyebrow { margin-bottom: 4px; }
+.product-price { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.product-price > span { color: var(--muted); font-size: .95rem; }
+.product-price bdi { color: var(--plum); font-size: 1.4rem; font-weight: 600; white-space: nowrap; }
+.product-price-note { margin-top: 4px; }
+/* What the store has not confirmed yet: a dashed pill, never a guessed value. */
+.pending {
+  display: inline-block; padding: 0 10px; border: 1px dashed var(--line-strong); border-radius: 999px;
+  color: var(--muted); font-size: .85rem; font-weight: 500; line-height: 1.9;
+}
+.product-facts { display: grid; gap: 8px; margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--white); }
+.product-facts div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.product-facts dt { flex: 0 0 auto; color: var(--muted); font-size: .9rem; }
+.product-facts dd { margin: 0; font-size: .95rem; text-align: end; }
+
+/* ---------- Order form ---------- */
+.product-form { display: grid; gap: 20px; padding: 20px var(--gutter) 28px; }
+.size-picker__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.size-picker__title { font-size: 1.05rem; font-weight: 600; }
+.guide-link {
+  min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--plum);
+  font-size: .92rem; font-weight: 600; text-decoration: underline; text-underline-offset: 5px;
+}
+.form-hint { color: var(--muted); font-size: .9rem; }
+.form-error { margin-top: 8px; color: var(--error); font-size: .92rem; font-weight: 600; }
+.size-options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.size-options label { position: relative; }
+.size-options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.size-options span {
+  display: grid; place-items: center; min-height: 48px; border: 1px solid var(--line-strong); border-radius: 10px;
+  background: var(--white); font-family: var(--font-latin); font-size: 1rem; transition: border-color .15s ease, background-color .15s ease;
+}
+.size-options__custom { grid-column: 1 / -1; }
+.size-options__custom span { font-family: inherit; }
+.size-options input:checked + span { border-color: var(--plum); background: var(--plum); color: #fff; }
+.size-options input:focus-visible + span { outline: 2px solid var(--plum); outline-offset: 3px; }
+.size-picker.has-error .size-options span, .custom-path.has-error { border-color: var(--error); }
+
+.custom-path { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--gold); border-radius: 14px; background: #fbf6e6; }
+.check { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 500; cursor: pointer; }
+.check input { flex: 0 0 auto; width: 22px; height: 22px; margin: 0; accent-color: var(--plum); }
+.check--card { padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--white); }
+.text-field { display: grid; gap: 6px; }
+.text-field label { font-size: .98rem; font-weight: 600; }
+.text-input { width: 100%; min-height: 50px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--white); font-size: 16px; }
+.text-input:focus { outline: none; border-color: var(--plum); box-shadow: 0 0 0 1px var(--plum); }
+
+.product-more { padding-block: clamp(36px, 6vw, 72px); border-top: 1px solid var(--line); }
+
+/* ---------- Order bar ----------
+   Sticks to the bottom of the screen while the page scrolls and comes to rest above the footer. */
+.order-bar {
+  position: sticky; bottom: 0; z-index: 30;
+  border-top: 1px solid var(--line); background: var(--white); box-shadow: 0 -8px 24px rgba(36, 16, 47, .08);
+}
+.order-bar__inner {
+  display: flex; align-items: center; gap: 14px; width: min(1120px, 100%); min-height: var(--bar-h); margin-inline: auto;
+  padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom));
+}
+.order-bar__price { display: grid; line-height: 1.35; }
+.order-bar__price span { color: var(--muted); font-size: .8rem; }
+.order-bar__price bdi { color: var(--plum); font-size: 1.25rem; font-weight: 600; white-space: nowrap; }
+.order-bar__action {
+  flex: 1; min-height: 52px; border: 2px solid var(--plum); border-radius: 12px;
+  background: var(--plum); color: #fff; font-size: 1rem; font-weight: 600;
+}
+.order-bar__action[data-state="guide"] { background: var(--white); color: var(--plum); }
+
+/* ---------- Size guide sheet ---------- */
+dialog.sheet {
+  width: 100%; max-width: 560px; max-height: min(90vh, 780px); max-height: min(90dvh, 780px); margin: auto auto 0; padding: 0;
+  border: 0; border-radius: 20px 20px 0 0; background: var(--ivory); color: var(--ink); overflow: auto; overscroll-behavior: contain;
+}
+dialog.sheet::backdrop { background: rgba(36, 16, 47, .5); }
+.sheet__head {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--ivory);
+}
+.sheet .sheet__head h2 { font-family: inherit; font-size: 1.2rem; line-height: 1.4; letter-spacing: 0; }
+.sheet__close { flex: 0 0 auto; width: 44px; height: 44px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--white); font-size: 1.3rem; line-height: 1; }
+.sheet__body { display: grid; gap: 14px; padding: 16px 18px calc(22px + env(safe-area-inset-bottom)); }
+.guide-rows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.guide-rows li { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); font-weight: 600; }
+.guide-rows bdi { font-family: var(--font-latin); }
+
+/* ---------- Order panel ----------
+   Each line, the items subtotal with what the store still confirms, and the message preview. */
+.cart-body { padding-bottom: 16px; }
+.order-line { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--white); }
+.order-line > img { width: 72px; height: 90px; border-radius: 8px; object-fit: cover; background: var(--cream); }
+.order-line__title { color: var(--ink); font-weight: 600; }
+.order-line ul { display: grid; gap: 2px; margin: 4px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: .88rem; }
+.order-line__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 8px; }
+.order-line .quantity-controls { margin-top: 0; border-radius: 999px; }
+.order-line .quantity-controls button { width: 44px; height: 44px; }
+.order-line .remove-button { min-height: 44px; }
+.order-totals { display: grid; gap: 8px; margin: 16px 0 0; padding: 14px; border-radius: 14px; background: var(--cream); }
+.order-totals div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.order-totals dt { font-size: .92rem; }
+.order-totals dd { margin: 0; }
+.order-totals__subtotal dd { color: var(--plum); font-size: 1.15rem; font-weight: 600; }
+.order-hint { margin: 10px 0 14px; color: var(--muted); font-size: .84rem; }
+.message-preview { display: grid; gap: 10px; margin-top: 16px; }
+.cart-drawer .message-preview h3 { font-family: inherit; font-size: 1.05rem; }
+.message-bubble { padding: 12px; border-radius: 14px; background: #e9e1d2; }
+.message-bubble p {
+  padding: 12px 14px; border-radius: 12px 12px 12px 2px; background: #e2f3d9; color: var(--ink);
+  font-size: .92rem; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+  .product-views button:not([aria-current="true"]):hover, .size-options label:hover span { border-color: var(--plum); }
+}
+
+/* ---------- Phones and tablets ---------- */
+@media (max-width: 899px) {
+  .app--product .site-header { position: static; }
+  .app--product .nav { display: none; }
+}
+
+/* ---------- Desktop: the photo beside the details; the order bar keeps its place ---------- */
+@media (min-width: 900px) {
+  .product-layout {
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    grid-template-areas: "gallery head" "gallery details"; grid-template-rows: auto 1fr;
+    align-items: start; column-gap: clamp(32px, 4vw, 56px);
+    width: min(var(--max), 100% - 2 * var(--gutter)); margin-inline: auto; padding-block: 28px 8px;
+  }
+  .product-head { grid-area: head; height: auto; padding: 0 0 8px; }
+  .page--product .product-head h1 { font-size: 1.7rem; }
+  .ltr .page--product .product-head h1 { font-size: 2rem; }
+  .product-head__code { font-size: 2.6rem; }
+  /* The photo and its view options fit between the header and the order bar on the first screen:
+     133px above the gallery, 60px of view options and the 77px bar, plus a 10px margin. */
+  .product-gallery {
+    grid-area: gallery; justify-self: center; position: sticky; top: 92px;
+    width: min(100%, calc((100vh - 280px) * .8)); width: min(100%, calc((100svh - 280px) * .8));
+  }
+  .product-gallery__track { height: auto; border-radius: 16px; }
+  .product-slide { height: auto; aspect-ratio: 4 / 5; }
+  .product-views { padding-inline: 0; }
+  .product-details { grid-area: details; }
+  .product-info, .product-form { padding-inline: 0; }
+  dialog.sheet { margin: auto; border-radius: 20px; }
+}

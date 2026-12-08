@@ -9,7 +9,7 @@ function getAppDirection() {
 }
 
 function getOpenLayer() {
-  return document.querySelector('.product-modal') || document.querySelector('.cart-drawer--open')
+  return document.querySelector('.cart-drawer--open')
 }
 
 function focusableElements(root) {
@@ -95,10 +95,7 @@ function onKeyDown(event) {
 
   if (event.key === 'Escape') {
     event.preventDefault()
-    const closeButton = layer.matches('.product-modal')
-      ? layer.querySelector('.modal-close')
-      : layer.querySelector('.cart-header > button')
-    closeButton?.click()
+    layer.querySelector('.cart-header > button')?.click()
     return
   }
 

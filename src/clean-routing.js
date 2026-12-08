@@ -1,10 +1,14 @@
-const ROUTES = new Set(['home', 'new', 'collections', 'about', 'fabrics', 'contact'])
+import { productRoute, products } from './products'
+
+// The six pages plus one page per design (/a1, /a2, /b1, /b2). public/404.html keeps the same list.
+const ROUTES = new Set(['home', 'new', 'collections', 'about', 'fabrics', 'contact', ...products.map(productRoute)])
 
 function routeFromHash(hash = window.location.hash) {
   const match = hash.match(/^#\/([^?]*)(\?.*)?$/)
   if (!match) return null
 
-  const route = ROUTES.has(match[1]) ? match[1] : 'home'
+  const name = match[1].toLowerCase()
+  const route = ROUTES.has(name) ? name : 'home'
   return { route, query: match[2] || '' }
 }
 
@@ -16,8 +20,8 @@ function cleanUrlForHash(hash) {
   return `${pathname}${parsed.query}`
 }
 
-function hashForCleanLocation() {
-  const route = window.location.pathname.replace(/^\/+|\/+$/g, '') || 'home'
+export function hashForCleanLocation() {
+  const route = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase() || 'home'
   const safeRoute = ROUTES.has(route) ? route : 'home'
   return `#/${safeRoute}${window.location.search}`
 }
