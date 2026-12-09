@@ -28,8 +28,9 @@ Front-end storefront for **Viscose Design**, focused on occasion and everyday mu
   (such as the size chart) is shown as pending, never filled in
 - One order for the whole site, kept in this browser (`src/order.js`, localStorage key
   `viscose-order`): it survives a reload and stays in step across open tabs. The order panel shows
-  each line, the items subtotal (pieces and shaylas), delivery, making time and the final price as
-  pending, and a preview of the WhatsApp message before WhatsApp opens; nothing is sent until the
+  each line, the items subtotal (pieces and shaylas), a note that delivery is available and that
+  the tailoring time, delivery fee and order total are confirmed on WhatsApp, and a preview of the
+  WhatsApp message, which ends by asking the store to confirm those three. Nothing is sent until the
   shopper presses Send in WhatsApp
 - Instagram link
 - Responsive layout for desktop and mobile; on phones and tablets the header keeps the logo,

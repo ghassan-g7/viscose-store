@@ -182,10 +182,7 @@ export const copy = {
 
     // Order panel and WhatsApp message
     itemsSubtotal: 'المجموع الفرعي للقطع',
-    delivery: 'التوصيل',
-    makingTime: 'مدة التفصيل',
-    finalPrice: 'السعر النهائي',
-    finalPricePending: 'يُؤكَّد من المتجر',
+    orderConfirmNote: 'التوصيل متوفر. نؤكّد لكِ مدة التفصيل وتكلفة التوصيل وإجمالي الطلب عبر واتساب.',
     subtotalNote: 'المجموع الفرعي يشمل القطع والشيلة فقط، دون التوصيل.',
     previewMessage: 'معاينة رسالة واتساب',
     messagePreviewTitle: 'معاينة الرسالة',
@@ -193,7 +190,8 @@ export const copy = {
     sendOrder: 'فتح واتساب',
     continueShopping: 'متابعة التسوق',
     messageGreeting: 'السلام عليكم، أود طلب ما يلي من Viscose Design:',
-    messagePending: 'التوصيل ومدة التفصيل والسعر النهائي: بانتظار تأكيد المتجر.',
+    // The message ends in the shopper's voice.
+    messageClosing: 'فضلاً أكّدوا لي مدة التفصيل وتكلفة التوصيل وإجمالي الطلب.',
   },
   en: {
     nav: ['Home', 'New', 'Collections', 'About', 'Fabrics', 'Contact'],
@@ -368,10 +366,7 @@ export const copy = {
 
     // Order panel and WhatsApp message
     itemsSubtotal: 'Items subtotal',
-    delivery: 'Delivery',
-    makingTime: 'Making time',
-    finalPrice: 'Final price',
-    finalPricePending: 'Confirmed by the store',
+    orderConfirmNote: 'Delivery is available. We’ll confirm the tailoring time, delivery fee, and order total on WhatsApp.',
     subtotalNote: 'The subtotal covers the pieces and shaylas only, not delivery.',
     previewMessage: 'Preview the WhatsApp message',
     messagePreviewTitle: 'Message preview',
@@ -379,6 +374,6 @@ export const copy = {
     sendOrder: 'Open WhatsApp',
     continueShopping: 'Continue shopping',
     messageGreeting: 'Hello, I would like to order the following from Viscose Design:',
-    messagePending: 'Delivery, making time and final price: awaiting store confirmation.',
+    messageClosing: 'Please confirm the tailoring time, delivery fee, and order total.',
   },
 }

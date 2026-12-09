@@ -87,7 +87,7 @@ export function saveOrder(order) {
 
 export const itemCount = (order) => order.reduce((sum, item) => sum + item.quantity, 0)
 
-// The calculable amount: pieces and shaylas only. Delivery and the final price come from the store.
+// The calculable amount: pieces and shaylas only. The store confirms the delivery fee and the order total.
 export function itemsSubtotal(order) {
   let total = 0
   for (const item of order) {
@@ -128,6 +128,6 @@ export function orderMessage(order, labels) {
   })
   const subtotal = itemsSubtotal(order)
   if (subtotal != null) lines.push(`${labels.itemsSubtotal}: ${formatPrice(subtotal)}`)
-  lines.push(labels.messagePending)
+  lines.push(labels.messageClosing)
   return lines.join('\n')
 }

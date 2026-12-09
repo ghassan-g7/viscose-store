@@ -180,6 +180,8 @@ dialog.sheet::backdrop { background: rgba(36, 16, 47, .5); }
 .order-totals dt { font-size: .92rem; }
 .order-totals dd { margin: 0; }
 .order-totals__subtotal dd { color: var(--plum); font-size: 1.15rem; font-weight: 600; }
+.order-totals dl, .order-totals__note { margin: 0; }
+.order-totals__note { font-size: .9rem; }
 .order-hint { margin: 10px 0 14px; color: var(--muted); font-size: .84rem; }
 .message-preview { display: grid; gap: 10px; margin-top: 16px; }
 .cart-drawer .message-preview h3 { font-family: inherit; font-size: 1.05rem; }

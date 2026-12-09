@@ -633,12 +633,12 @@ function App() {
                   onRemove={() => setOrder((current) => current.filter((line) => line.key !== item.key))}
                 />
               ))}
-              <dl className="order-totals">
-                {subtotal != null && <div className="order-totals__subtotal"><dt>{t.itemsSubtotal}</dt><dd><bdi>{formatPrice(subtotal)}</bdi></dd></div>}
-                <div><dt>{t.delivery}</dt><dd><span className="pending">{t.pending}</span></dd></div>
-                <div><dt>{t.makingTime}</dt><dd><span className="pending">{t.pending}</span></dd></div>
-                <div><dt>{t.finalPrice}</dt><dd><span className="pending">{t.finalPricePending}</span></dd></div>
-              </dl>
+              <div className="order-totals">
+                {subtotal != null && (
+                  <dl><div className="order-totals__subtotal"><dt>{t.itemsSubtotal}</dt><dd><bdi>{formatPrice(subtotal)}</bdi></dd></div></dl>
+                )}
+                <p className="order-totals__note">{t.orderConfirmNote}</p>
+              </div>
               <p className="order-hint">{t.subtotalNote}</p>
               <button className="button button--primary button--full" type="button" aria-expanded={previewOpen} aria-controls="message-preview" onClick={showPreview}>{t.previewMessage}</button>
               {previewOpen && (
