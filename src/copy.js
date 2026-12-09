@@ -154,9 +154,14 @@ export const copy = {
     productInfoLabel: 'السعر وتفاصيل القطعة',
     // Facts the store has not confirmed show as pending or stay hidden; none is guessed.
     facts: { embroidery: 'التطريز', color: 'اللون', fabric: 'القماش', delivery: 'التفصيل والتوصيل' },
-    // The fabric of each piece by product code (A1, A2, B1, B2), added once the store confirms it.
-    // The fabric row shows only for the codes listed here.
-    confirmedFabric: {},
+    // The fabric of each piece by product code, as the store confirmed it. The fabric row shows only
+    // for the codes listed here.
+    confirmedFabric: {
+      A1: 'حرير سادة وشيفون ليزر',
+      A2: 'شيفون وحرير سادة',
+      B1: 'حرير وشيفون منقش',
+      B2: 'دانتيل',
+    },
     makingAndDelivery: 'التفصيل حسب الطلب، والتوصيل متوفر.',
     colorChangeable: 'يمكن تغييره حسب الطلب',
     pending: 'بانتظار تأكيد المتجر',
@@ -340,7 +345,12 @@ export const copy = {
     videoPause: 'Pause',
     productInfoLabel: 'Price and garment details',
     facts: { embroidery: 'Embroidery', color: 'Color', fabric: 'Fabric', delivery: 'Making & delivery' },
-    confirmedFabric: {},
+    confirmedFabric: {
+      A1: 'Plain silk and laser chiffon',
+      A2: 'Chiffon and plain silk',
+      B1: 'Silk and patterned chiffon',
+      B2: 'Lace',
+    },
     makingAndDelivery: 'Made to order. Delivery available.',
     colorChangeable: 'Can be changed on request',
     pending: 'Awaiting store confirmation',
