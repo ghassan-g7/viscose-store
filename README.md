@@ -6,12 +6,12 @@ Front-end storefront for **Viscose Design**, focused on occasion and everyday mu
 
 - Arabic / English interface, mirrored layouts for right-to-left and left-to-right
 - Real garment photography and short product videos; the brand's plum, gold, ivory, cream and sand palette for everything else
-- Home hero: one photo of each design in the same frame, turning on its own, A2, A1, B1, B2 and round
-  again, each fully in view for 2 s with a 350 ms crossfade between them (`src/HeroGallery.jsx`). A2
-  shows at once and each next photo loads while the one before it is on screen; a photo that fails to
-  load, or is still loading 6 s after its turn (12 s for A2, which loads with the page), is passed
-  over, so the loop never stalls. A small text button under the photo pauses and plays it. With
-  reduced motion it starts paused
+- Home hero: one photo of each design in the same frame, turning on its own with no control: A2, A1,
+  B1, B2 and round again, the next photo starting a 350 ms crossfade every 3 s
+  (`src/HeroGallery.jsx`). A2 shows at once and each next photo loads while the one before it is on
+  screen; a photo that fails to load, or is still loading 6 s after its turn (12 s for A2, which
+  loads with the page), is passed over, so the loop never stalls. With reduced motion the frame
+  keeps A2 as a still photo
 - Occasion collection: A1 (36 OMR), A2 (48 OMR), B1 (43 OMR)
 - Everyday collection: B2 (32 OMR)
 - Sizes: 50, 52, 54, 56, 57 + custom size

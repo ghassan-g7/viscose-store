@@ -1,22 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { images } from './media'
 
-// The home hero's photo frame turns through one photo per design on its own: A2 first, then A1, B1
-// and B2, and round again. Each photo stays fully in view for HOLD_MS, then the next fades in over
-// it for FADE_MS (the same .35s as the CSS). A2 loads at once; each other photo is requested while
-// the one before it is on screen, and comes in once it has loaded and decoded, so nothing fades in
-// half-drawn. A photo that fails to load is hidden and passed over, and one still loading
-// PATIENCE_MS after its turn (FIRST_PATIENCE_MS for A2) is passed over until it arrives, so the
-// loop never stalls. A text button under the frame pauses and resumes the photos; with reduced
-// motion they start paused.
-const HOLD_MS = 2000
-const FADE_MS = 350
+// The home hero's photo frame turns through one photo per design on its own, with no control: A2
+// first, then A1, B1 and B2, and round again. Every TURN_MS the next photo starts to fade in over
+// the one before it (over .35s, in the CSS); A2's turn starts once it has loaded. A2 loads at once;
+// each other photo is requested while the one before it is on screen, and comes in once it has
+// loaded and decoded, so nothing fades in half-drawn. A photo that fails to load is hidden and
+// passed over, and one still loading PATIENCE_MS after its turn (FIRST_PATIENCE_MS for A2) is
+// passed over until it arrives, so the loop never stalls. With reduced motion the frame keeps a
+// still photo, A2, and loads no other.
+const TURN_MS = 3000
 const PATIENCE_MS = 6000
 // A2 loads along with the rest of the page, so on a slow connection it is given longer.
 const FIRST_PATIENCE_MS = 12000
 // decode() can wait for the page to be drawn (in a background tab, say); a loaded photo waits no longer.
 const DECODE_WAIT_MS = 1000
-const PHOTOS_ID = 'hero-photos'
 
 // Each photo is framed on the garment and its embroidery, the same way on phones and desktop:
 // `focus` is the point of the photo that stays put in the frame, `zoom` how far it is enlarged
@@ -32,7 +30,14 @@ const SLIDES = [
 // more width to stay sharp.
 const sizes = (zoom) => `(max-width: 899px) ${Math.round(88 * zoom)}vw, ${Math.round(46 * zoom)}vw`
 
-const reducedMotion = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+// Reduced motion, followed live: turned on, the photos stop where they are; turned off, they turn.
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
+const reducedMotion = () => Boolean(window.matchMedia?.(REDUCED_MOTION).matches)
+const followReducedMotion = (onChange) => {
+  const query = window.matchMedia?.(REDUCED_MOTION)
+  query?.addEventListener?.('change', onChange)
+  return () => query?.removeEventListener?.('change', onChange)
+}
 
 const withIndex = (set, index) => (set.has(index) ? set : new Set(set).add(index))
 
@@ -51,16 +56,15 @@ const nextPhoto = (from, status) => {
 }
 
 export default function HeroGallery({ t }) {
+  const playing = !useSyncExternalStore(followReducedMotion, reducedMotion)
   const [shown, setShown] = useState(0) // the photo on screen
-  const [playing, setPlaying] = useState(() => !reducedMotion())
   const [requested, setRequested] = useState(() => new Set([0]))
   const [status, setStatus] = useState({}) // photo index -> 'ready', 'failed' or 'late'
-  const [held, setHeld] = useState(-1) // the photo whose time on screen is up
-  const timedPhoto = useRef(0)
+  const [held, setHeld] = useState(-1) // the photo whose turn is over
 
   const next = nextPhoto(shown, status)
   const shownReady = status[shown] === 'ready'
-  // The photo on screen failed or is late: move on as soon as there is another, playing or not.
+  // The photo on screen failed or is late: move on as soon as there is another, even when still.
   const shownGone = passedOver(status[shown])
   const due = shownGone || (playing && held === shown)
   // The photo the gallery is waiting for: the one on screen until it loads (only ever A2, at first),
@@ -75,12 +79,10 @@ export default function HeroGallery({ t }) {
     if (next !== -1 && (shownGone || (playing && shownReady))) setRequested((set) => withIndex(set, next))
   }, [next, shownGone, playing, shownReady])
 
-  // Time each photo on screen: its fade, if it has just faded in, then the hold.
+  // Each turn lasts TURN_MS from the moment its photo began to fade in (A2's, from when it loaded).
   useEffect(() => {
-    const fading = timedPhoto.current !== shown
-    timedPhoto.current = shown
     if (!playing || !shownReady) return undefined
-    const timer = setTimeout(() => setHeld(shown), (fading ? FADE_MS : 0) + HOLD_MS)
+    const timer = setTimeout(() => setHeld(shown), TURN_MS)
     return () => clearTimeout(timer)
   }, [playing, shown, shownReady])
 
@@ -109,37 +111,27 @@ export default function HeroGallery({ t }) {
     Promise.race([image.decode(), wait]).then(done, done)
   }
 
-  const togglePlaying = () => {
-    setHeld(-1)
-    setPlaying((value) => !value)
-  }
-
   return (
     <figure className="hero__media hero-gallery" aria-label={t.heroGalleryLabel}>
-      <div className="hero-gallery__photos" id={PHOTOS_ID}>
-        {SLIDES.map((slide, index) => requested.has(index) && (
-          <img
-            key={slide.code}
-            className={`hero-gallery__photo hero-gallery__photo--${slide.code.toLowerCase()}${index === shown ? ' is-shown' : ''}${status[index] === 'failed' ? ' is-failed' : ''}`}
-            src={slide.image.src}
-            srcSet={slide.image.srcSet}
-            sizes={sizes(slide.zoom)}
-            width={slide.image.width}
-            height={slide.image.height}
-            style={{ '--focus': slide.focus, '--zoom': slide.zoom }}
-            alt={slide.alt(t)}
-            aria-hidden={index === shown ? undefined : true}
-            loading="eager"
-            fetchPriority={index === 0 ? 'high' : 'low'}
-            decoding="async"
-            onLoad={markReady(index)}
-            onError={() => mark(index, 'failed')}
-          />
-        ))}
-      </div>
-      <button className="hero-gallery__toggle" type="button" aria-controls={PHOTOS_ID} onClick={togglePlaying}>
-        {playing ? t.heroPause : t.heroPlay}
-      </button>
+      {SLIDES.map((slide, index) => requested.has(index) && (
+        <img
+          key={slide.code}
+          className={`hero-gallery__photo hero-gallery__photo--${slide.code.toLowerCase()}${index === shown ? ' is-shown' : ''}${status[index] === 'failed' ? ' is-failed' : ''}`}
+          src={slide.image.src}
+          srcSet={slide.image.srcSet}
+          sizes={sizes(slide.zoom)}
+          width={slide.image.width}
+          height={slide.image.height}
+          style={{ '--focus': slide.focus, '--zoom': slide.zoom }}
+          alt={slide.alt(t)}
+          aria-hidden={index === shown ? undefined : true}
+          loading="eager"
+          fetchPriority={index === 0 ? 'high' : 'low'}
+          decoding="async"
+          onLoad={markReady(index)}
+          onError={() => mark(index, 'failed')}
+        />
+      ))}
     </figure>
   )
 }
