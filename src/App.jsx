@@ -16,6 +16,7 @@ import {
   readSavedOrder,
   saveOrder,
 } from './order'
+import HeroGallery from './HeroGallery'
 import ProductPage from './ProductPage'
 import { productByCode, productByRoute, productRoute, products } from './products'
 import { whatsAppOrderUrl } from './whatsapp'
@@ -396,9 +397,7 @@ function App() {
                 <p className="hero__line">{t.heroText}</p>
                 <a className="button button--primary hero__button" href="#/new">{t.explore}</a>
               </div>
-              <figure className="hero__media">
-                <Picture image={images.heroA2} alt={t.heroAlt} sizes="(max-width: 899px) 88vw, 46vw" eager />
-              </figure>
+              <HeroGallery t={t} />
             </div>
           </section>
 
