@@ -23,6 +23,7 @@ export const products = [
     category: 'occasion',
     price: 36,
     shayla: { price: 2, detail: 'color' },
+    colorOnRequest: true,
     gallery: [
       { view: 'main', image: images.a1Main },
       { view: 'fit', image: images.a1Fit },
@@ -58,6 +59,7 @@ export const products = [
     category: 'occasion',
     price: 43,
     shayla: { price: 2, detail: 'fabric' },
+    colorOnRequest: true,
     gallery: [
       { view: 'main', image: images.b1Main },
       { view: 'front', image: images.b1Front },
