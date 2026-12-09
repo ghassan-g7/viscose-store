@@ -1,31 +1,42 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import LOGO_DATA_URL from './logoData'
+import { hashForCleanLocation } from './clean-routing'
 import { copy } from './copy'
 import { images } from './media'
-import { galleryIndex, productByCode, products, standardSizes } from './products'
+import {
+  ORDER_STORAGE_KEY,
+  addLine,
+  categoryShort,
+  changeQuantity,
+  formatPrice,
+  itemCount,
+  itemsSubtotal,
+  lineDetails,
+  orderMessage,
+  readSavedOrder,
+  saveOrder,
+} from './order'
+import ProductPage from './ProductPage'
+import { productByCode, productByRoute, productRoute, products } from './products'
 import { whatsAppOrderUrl } from './whatsapp'
 
 const WHATSAPP_NUMBER = '96892708027'
 const INSTAGRAM_URL = 'https://www.instagram.com/viscose_design'
+// The six pages in the header. Each design also has its own page at /a1, /a2, /b1 and /b2.
 const routes = ['home', 'new', 'collections', 'about', 'fabrics', 'contact']
 
-const formatPrice = (amount) => `${amount} OMR`
-const shaylaSizeLabel = (labels, sizeKey) => (sizeKey ? labels.shaylaSizes[sizeKey] : null)
-
-function unitPriceFor(product, withShayla) {
-  if (product.price == null) return null
-  return product.price + (withShayla && product.shayla ? product.shayla.price : 0)
-}
+// The route as '#/route?query'. A first visit to a clean address such as /a2 normally arrives
+// through public/404.html with the hash already set; servers that answer every path with the app
+// (local dev) send it without one, and the path names the route instead.
+const routeHash = () => (window.location.hash.startsWith('#/') ? window.location.hash : hashForCleanLocation())
 
 function getRoute() {
-  const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0]
-  return routes.includes(raw) ? raw : 'home'
+  const raw = routeHash().replace(/^#\/?/, '').split('?')[0].toLowerCase()
+  return routes.includes(raw) || productByRoute(raw) ? raw : 'home'
 }
 
-function getCollectionFilter() {
-  const query = window.location.hash.split('?')[1] || ''
-  return new URLSearchParams(query).get('collection')
-}
+const getQuery = () => new URLSearchParams(routeHash().split('?')[1] || '')
+const prefersReducedMotion = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 
 function Logo({ compact = false }) {
   return (
@@ -50,6 +61,18 @@ function BagIcon() {
   )
 }
 
+// Three lines while the menu is closed, a cross while it is open.
+function MenuIcon({ open }) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+      <path
+        d={open ? 'M6.5 6.5l11 11M17.5 6.5l-11 11' : 'M4.5 7h15M4.5 12h15M4.5 17h15'}
+        fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 // Responsive photo: every processed width is in srcSet, and `sizes` describes the slot it fills.
 function Picture({ image, alt, sizes, className, eager = false }) {
   return (
@@ -68,16 +91,13 @@ function Picture({ image, alt, sizes, className, eager = false }) {
   )
 }
 
-function ProductCard({ product, t, onSelect }) {
+// Each card links to its design's page.
+function ProductCard({ product, t }) {
   const main = product.gallery[0]
+  const price = product.price == null ? t.priceSoon : formatPrice(product.price)
   return (
     <article className="product-card">
-      <button
-        type="button"
-        className="product-card__link"
-        onClick={() => onSelect(product)}
-        aria-label={`${t.selectProduct} ${product.code}, ${product.price == null ? t.priceSoon : formatPrice(product.price)}`}
-      >
+      <a className="product-card__link" href={`#/${productRoute(product)}`} aria-label={t.cardLabel(product.code, price)}>
         <span className="product-card__media">
           <Picture
             image={main.image}
@@ -95,35 +115,35 @@ function ProductCard({ product, t, onSelect }) {
             ? <span className="product-card__price">{t.priceSoon}</span>
             : <bdi className="product-card__price">{formatPrice(product.price)}</bdi>}
         </span>
-      </button>
+      </a>
     </article>
   )
 }
 
-function ProductGrid({ items, t, onSelect }) {
+function ProductGrid({ items, t }) {
   return (
     <div className="product-grid">
-      {items.map((product) => <ProductCard key={product.code} product={product} t={t} onSelect={onSelect} />)}
+      {items.map((product) => <ProductCard key={product.code} product={product} t={t} />)}
     </div>
   )
 }
 
-// Close-up tiles; each opens its product on the matching detail photo.
-function DetailTiles({ codes, t, onSelect }) {
+// Close-up tiles; each opens its design's page on the close-up view.
+function DetailTiles({ codes, t }) {
   return (
     <div className="detail-grid">
       {codes.map((code) => {
         const product = productByCode(code)
-        const index = galleryIndex(product, 'detail')
+        const closeup = product.views.find((item) => item.view === 'closeup')
         return (
           <figure className="detail-tile" key={code}>
-            <button type="button" className="detail-tile__media" onClick={() => onSelect(product, index)} aria-label={t.viewProduct(code)}>
+            <a className="detail-tile__media" href={`#/${productRoute(product)}?view=closeup`} aria-label={t.viewProduct(code)}>
               <Picture
-                image={product.gallery[index].image}
-                alt={t.galleryAlt[code].detail}
+                image={closeup.image}
+                alt={t.galleryAlt[code][closeup.alt]}
                 sizes="(max-width: 699px) 78vw, (max-width: 1099px) 46vw, 400px"
               />
-            </button>
+            </a>
             <figcaption><span className="detail-tile__code">{code}</span>{t.detailCaptions[code]}</figcaption>
           </figure>
         )
@@ -205,133 +225,167 @@ function CollectionCard({ href, number, title, text, pictures, t }) {
   )
 }
 
+// One line of the order: the shopper's choices with the current price, in the current language.
+function OrderLine({ item, t, onQuantity, onRemove }) {
+  const product = productByCode(item.code)
+  const thumb = product.views[0].image
+  return (
+    <article className="order-line">
+      <img src={thumb.src} srcSet={thumb.srcSet} sizes="72px" width={thumb.width} height={thumb.height} alt="" loading="lazy" decoding="async" />
+      <div>
+        <p className="order-line__title">{t.productName(item.code)} · {categoryShort(product, t)}</p>
+        <ul>
+          {lineDetails(item, t).map(([label, value, kind]) => (
+            <li key={label}>{label}: {kind === 'price' ? <bdi>{value}</bdi> : value}</li>
+          ))}
+        </ul>
+        <div className="order-line__actions">
+          <div className="quantity-controls" role="group" aria-label={t.quantity}>
+            <button type="button" onClick={() => onQuantity(-1)}>−</button>
+            <span>{item.quantity}</span>
+            <button type="button" onClick={() => onQuantity(1)}>+</button>
+          </div>
+          <button className="remove-button" type="button" onClick={onRemove}>{t.remove}</button>
+        </div>
+      </div>
+    </article>
+  )
+}
+
 function App() {
   const [lang, setLang] = useState('ar')
-  const [page, setPage] = useState(getRoute())
-  const [collectionFilter, setCollectionFilter] = useState(getCollectionFilter())
-  const [activeProduct, setActiveProduct] = useState(null)
-  const [mediaIndex, setMediaIndex] = useState(0)
-  const [showVideo, setShowVideo] = useState(false)
-  const [size, setSize] = useState('52')
-  const [customSize, setCustomSize] = useState('')
-  const [color, setColor] = useState('')
-  const [withShayla, setWithShayla] = useState(false)
-  const [shaylaDetail, setShaylaDetail] = useState('')
-  const [cart, setCart] = useState([])
+  const [page, setPage] = useState(getRoute)
+  const [collectionFilter, setCollectionFilter] = useState(() => getQuery().get('collection'))
+  const [viewParam, setViewParam] = useState(() => getQuery().get('view'))
+  // The order is shared by every page and kept in this browser (see order.js).
+  const [order, setOrder] = useState(readSavedOrder)
   const [cartOpen, setCartOpen] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const previewRef = useRef(null)
+  const headerRef = useRef(null)
+  const menuButtonRef = useRef(null)
 
   const t = copy[lang]
   const rtl = lang === 'ar'
-  const cartCount = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart])
-  const shaylaCopy = activeProduct?.shayla?.detail ? t.shaylaDetails[activeProduct.shayla.detail] : null
-  const categoryLabel = (product) => (product.category === 'occasion' ? t.occasion : t.everyday)
+  const pageProduct = productByRoute(page)
+  const cartCount = useMemo(() => itemCount(order), [order])
+  const subtotal = useMemo(() => itemsSubtotal(order), [order])
 
   useEffect(() => {
     const onHashChange = () => {
       setPage(getRoute())
-      setCollectionFilter(getCollectionFilter())
-      setActiveProduct(null)
+      setCollectionFilter(getQuery().get('collection'))
+      setViewParam(getQuery().get('view'))
+      setMenuOpen(false)
       window.scrollTo({ top: 0, behavior: 'instant' })
     }
     window.addEventListener('hashchange', onHashChange)
-    if (!window.location.hash) window.location.hash = '#/home'
+    if (!window.location.hash) window.location.hash = hashForCleanLocation()
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
 
   useEffect(() => {
-    const pageName = t.nav[routes.indexOf(page)] || 'Viscose Design'
+    const pageName = pageProduct ? t.productName(pageProduct.code) : t.nav[routes.indexOf(page)] || 'Viscose Design'
     document.title = `${pageName} — Viscose Design`
-  }, [page, t])
+  }, [page, pageProduct, t])
 
-  const selectProduct = (product, startIndex = 0) => {
-    setActiveProduct(product)
-    setMediaIndex(startIndex)
-    setShowVideo(false)
-    setSize('52')
-    setCustomSize('')
-    setColor('')
-    setWithShayla(false)
-    setShaylaDetail('')
-  }
+  // Product pages keep focused fields clear of the order bar (see product-page.css).
+  useEffect(() => {
+    document.documentElement.classList.toggle('viscose-product-page', Boolean(pageProduct))
+  }, [pageProduct])
 
-  const addToCart = () => {
-    if (!activeProduct) return
-    const shaylaConfig = activeProduct.shayla
-    const hasShaylaOption = Boolean(shaylaConfig)
-    // Products with a shayla option keep blank choices as '' and label them in the current
-    // language when shown, so the same choice still groups after a language switch.
-    // Other products keep storing the localized fallback.
-    const blankValue = (fallback) => (hasShaylaOption ? '' : fallback)
-    const chosenSize = size === 'custom' ? customSize.trim() || blankValue(t.customSize) : size
-    const chosenColor = color.trim() || blankValue(t.confirmOnWhatsApp)
-    const shayla = hasShaylaOption && withShayla
-    // A deselected shayla carries no detail (A1/A2/B2 color, B1 fabric). A blank one stays ''.
-    const chosenShaylaDetail = shayla && shaylaConfig.detail ? shaylaDetail.trim() : null
-    // These lines differ by size, garment color, shayla and its detail. A JSON key keeps the
-    // free-text fields from colliding the way a hyphen-joined key could.
-    const key = hasShaylaOption
-      ? JSON.stringify([activeProduct.code, chosenSize, chosenColor, shayla, chosenShaylaDetail])
-      : `${activeProduct.code}-${chosenSize}-${chosenColor}`
-    const unitPrice = unitPriceFor(activeProduct, shayla)
+  useEffect(() => {
+    saveOrder(order)
+  }, [order])
 
-    setCart((current) => {
-      const existing = current.find((item) => item.key === key)
-      if (existing) return current.map((item) => item.key === key ? { ...item, quantity: item.quantity + 1 } : item)
-      return [...current, {
-        key,
-        code: activeProduct.code,
-        category: activeProduct.category,
-        size: chosenSize,
-        color: chosenColor,
-        quantity: 1,
-        ...(hasShaylaOption && { shayla }),
-        ...(shayla && { shaylaPrice: shaylaConfig.price }),
-        ...(shayla && shaylaConfig.size && { shaylaSize: shaylaConfig.size }),
-        ...(shayla && shaylaConfig.detail && { shaylaDetailType: shaylaConfig.detail, shaylaDetail: chosenShaylaDetail }),
-        ...(unitPrice != null && { unitPrice }),
-      }]
-    })
+  // Another tab changed the order (for example a design opened from a shared link): follow it.
+  useEffect(() => {
+    const onStorage = (event) => {
+      if (event.key === ORDER_STORAGE_KEY || event.key === null) setOrder(readSavedOrder())
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
 
-    setActiveProduct(null)
+  useEffect(() => {
+    if (previewOpen) previewRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' })
+  }, [previewOpen])
+
+  // The page menu on phone-width product pages closes with Escape (focus returns to its button),
+  // with a tap anywhere outside the header (the tap still does its own job, such as choosing a
+  // view), when the page changes, and when the screen widens to the desktop header.
+  useEffect(() => {
+    if (!menuOpen) return undefined
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape') return
+      setMenuOpen(false)
+      menuButtonRef.current?.focus()
+    }
+    const onPointerDown = (event) => {
+      if (!headerRef.current?.contains(event.target)) setMenuOpen(false)
+    }
+    const desktop = window.matchMedia('(min-width: 900px)')
+    const onWidth = () => {
+      if (desktop.matches) setMenuOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    desktop.addEventListener('change', onWidth)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+      desktop.removeEventListener('change', onWidth)
+    }
+  }, [menuOpen])
+
+  const openCart = () => {
+    setMenuOpen(false)
+    setPreviewOpen(false)
     setCartOpen(true)
   }
 
-  const changeQuantity = (key, amount) => {
-    setCart((current) => current
-      .map((item) => item.key === key ? { ...item, quantity: Math.max(0, item.quantity + amount) } : item)
-      .filter((item) => item.quantity > 0))
+  const addToOrder = (choice) => {
+    setOrder((current) => addLine(current, choice))
+    openCart()
   }
 
-  const removeItem = (key) => setCart((current) => current.filter((item) => item.key !== key))
+  const showPreview = () => {
+    if (previewOpen) previewRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' })
+    else setPreviewOpen(true)
+  }
 
-  const whatsappUrl = useMemo(() => {
-    const greeting = rtl
-      ? 'السلام عليكم، أود طلب المنتجات التالية من Viscose Design:'
-      : 'Hello, I would like to order the following from Viscose Design:'
-    const labels = copy[rtl ? 'ar' : 'en']
-    const lines = cart.map((item, index) => {
-      const category = item.category === 'occasion' ? (rtl ? 'مناسبات' : 'Occasion') : (rtl ? 'يومي' : 'Everyday')
-      const sizeText = item.size || labels.customSize
-      const colorText = item.color || labels.confirmOnWhatsApp
-      const details = rtl
-        ? [`${index + 1}. المنتج ${item.code} — ${category}`, `المقاس: ${sizeText}`, `اللون: ${colorText}`]
-        : [`${index + 1}. Product ${item.code} — ${category}`, `Size: ${sizeText}`, `Color: ${colorText}`]
-      if (typeof item.shayla === 'boolean') details.push(`${labels.shayla}: ${item.shayla ? labels.shaylaYes(item.shaylaPrice, shaylaSizeLabel(labels, item.shaylaSize)) : labels.shaylaNo}`)
-      if (item.shayla && item.shaylaDetailType) details.push(`${labels.shaylaDetails[item.shaylaDetailType].short}: ${item.shaylaDetail || labels.confirmOnWhatsApp}`)
-      if (item.unitPrice != null) details.push(`${labels.unitPrice}: ${formatPrice(item.unitPrice)}`)
-      details.push(rtl ? `الكمية: ${item.quantity}` : `Quantity: ${item.quantity}`)
-      return details.join('\n')
-    })
-    const ending = rtl ? 'يرجى تأكيد السعر والتوفر. شكرًا.' : 'Please confirm price and availability. Thank you.'
-    // The final, device-specific link comes straight from the current message, so it stays
-    // correct after quantity, item or language changes.
-    return whatsAppOrderUrl(WHATSAPP_NUMBER, [greeting, '', ...lines, '', ending].join('\n'))
-  }, [cart, rtl])
+  // The message and the device-specific link come straight from the current order and language,
+  // so both stay correct after quantity, item or language changes.
+  const message = useMemo(() => orderMessage(order, t), [order, t])
+  const whatsappUrl = useMemo(() => whatsAppOrderUrl(WHATSAPP_NUMBER, message), [message])
 
   const activeFilter = collectionFilter === 'occasion' || collectionFilter === 'everyday' ? collectionFilter : null
   const filteredProducts = activeFilter ? products.filter((item) => item.category === activeFilter) : products
 
   const renderPage = () => {
+    if (pageProduct) {
+      return (
+        <ProductPage
+          key={`${pageProduct.code}-${viewParam || ''}`}
+          product={pageProduct}
+          t={t}
+          lang={lang}
+          initialView={viewParam}
+          onAdd={addToOrder}
+          moreDesigns={(
+            <section className="section shell product-more" aria-labelledby="more-designs-title">
+              <div className="section-heading section-heading--small">
+                <div><h2 id="more-designs-title">{t.otherDesigns}</h2></div>
+                <a className="text-link" href="#/new">{t.seeAll} <Arrow /></a>
+              </div>
+              <ProductGrid items={products.filter((item) => item !== pageProduct)} t={t} />
+            </section>
+          )}
+        />
+      )
+    }
+
     if (page === 'home') {
       return (
         <main className="page page--home">
@@ -361,7 +415,7 @@ function App() {
               </div>
               <a className="text-link" href="#/new">{t.seeAll} <Arrow /></a>
             </div>
-            <ProductGrid items={products} t={t} onSelect={selectProduct} />
+            <ProductGrid items={products} t={t} />
           </section>
 
           <section className="section section--flush-top shell" aria-labelledby="home-details-title">
@@ -373,10 +427,10 @@ function App() {
               </div>
               <a className="text-link" href="#/fabrics">{t.detailsLink} <Arrow /></a>
             </div>
-            <DetailTiles codes={['A2', 'B1', 'B2']} t={t} onSelect={selectProduct} />
+            <DetailTiles codes={['A2', 'B1', 'B2']} t={t} />
           </section>
 
-          <OrderSteps t={t} onStart={() => setCartOpen(true)} />
+          <OrderSteps t={t} onStart={openCart} />
           <InstagramBand t={t} />
         </main>
       )
@@ -398,7 +452,7 @@ function App() {
             ))}
           </nav>
           <section className="section section--tight shell">
-            <ProductGrid items={filteredProducts} t={t} onSelect={selectProduct} />
+            <ProductGrid items={filteredProducts} t={t} />
           </section>
         </main>
       )
@@ -466,7 +520,7 @@ function App() {
                 <p>{t.closeUpsText}</p>
               </div>
             </div>
-            <DetailTiles codes={['A1', 'A2', 'B1', 'B2']} t={t} onSelect={selectProduct} />
+            <DetailTiles codes={['A1', 'A2', 'B1', 'B2']} t={t} />
           </section>
           <section className="section section--flush-top shell">
             <div className="feature-grid">
@@ -498,32 +552,44 @@ function App() {
           <p className="eyebrow">{t.orderEyebrow}</p>
           <h1>{t.orderTitle}</h1>
         </header>
-        <OrderSteps t={t} onStart={() => setCartOpen(true)} showHeading={false} />
+        <OrderSteps t={t} onStart={openCart} showHeading={false} />
         <InstagramBand t={t} />
       </main>
     )
   }
 
-  const gallery = activeProduct?.gallery || []
-  const activeImage = gallery[Math.min(mediaIndex, gallery.length - 1)]
-  const video = activeProduct?.video
-
   return (
-    <div className={`app ${rtl ? 'rtl' : 'ltr'}`} dir={rtl ? 'rtl' : 'ltr'} lang={lang}>
+    <div className={`app ${rtl ? 'rtl' : 'ltr'}${pageProduct ? ' app--product' : ''}`} dir={rtl ? 'rtl' : 'ltr'} lang={lang}>
       <div className="announcement">
         <span>{t.announcement}</span>
         <span className="announcement-dot" aria-hidden="true" />
         <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">@viscose_design</a>
       </div>
 
-      <header className="site-header">
+      <header className={`site-header${menuOpen ? ' site-header--menu-open' : ''}`} ref={headerRef}>
         <div className="site-header__inner shell">
           <a className="brand-link" href="#/home" aria-label={t.homeLabel}>
             <Logo compact />
             <span className="brand-link__name">Viscose Design</span>
           </a>
 
-          <nav className="nav" aria-label={t.navLabel}>
+          {/* Product pages below 900 px keep the photo on the first screen, so the six page links
+              move behind this button (product-page.css). It comes just before the links, so Tab
+              moves from it into the open menu. */}
+          {pageProduct && (
+            <button
+              ref={menuButtonRef}
+              className="menu-button"
+              type="button"
+              aria-expanded={menuOpen}
+              aria-controls="site-nav"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <MenuIcon open={menuOpen} /><span>{t.menu}</span>
+            </button>
+          )}
+
+          <nav className="nav" id="site-nav" aria-label={t.navLabel}>
             {routes.map((route, index) => (
               <a className={page === route ? 'active' : ''} aria-current={page === route ? 'page' : undefined} key={route} href={`#/${route}`}>{t.nav[index]}</a>
             ))}
@@ -531,7 +597,7 @@ function App() {
 
           <div className="header-actions">
             <button className="language-button" type="button" lang={rtl ? 'en' : 'ar'} aria-label={t.languageName} onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{t.language}</button>
-            <button className="bag-button" type="button" onClick={() => setCartOpen(true)} aria-label={t.bag}>
+            <button className="bag-button" type="button" onClick={openCart} aria-label={t.bag}>
               <BagIcon /><span>{t.bag}</span><b>{cartCount}</b>
             </button>
           </div>
@@ -548,162 +614,49 @@ function App() {
         </div>
       </footer>
 
-      {activeProduct && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={() => setActiveProduct(null)}>
-          <section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title" onMouseDown={(event) => event.stopPropagation()}>
-            <button className="modal-close" type="button" onClick={() => setActiveProduct(null)} aria-label={t.close}>×</button>
-
-            <div className="modal-media">
-              <div className={`media-stage${showVideo ? ' media-stage--video' : ''}`}>
-                {showVideo && video ? (
-                  // Mounted only on request, so the video is not downloaded until then. It plays
-                  // silently and repeats in place until the customer returns to a photo.
-                  // No browser controls (or cast button) cover the garment.
-                  <video
-                    className="modal-video"
-                    src={video.src}
-                    width={video.width}
-                    height={video.height}
-                    poster={video.poster}
-                    aria-label={t.productVideo(activeProduct.code)}
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    disableRemotePlayback
-                    preload="auto"
-                  />
-                ) : (
-                  <Picture
-                    className="modal-photo"
-                    image={activeImage.image}
-                    alt={t.galleryAlt[activeProduct.code][activeImage.view]}
-                    sizes="(max-width: 899px) 100vw, 540px"
-                    eager
-                  />
-                )}
-                {video && (
-                  <button className="media-toggle" type="button" aria-pressed={showVideo} onClick={() => setShowVideo((current) => !current)}>
-                    {showVideo ? t.showPhoto : <><span aria-hidden="true">▶</span> {t.watchVideo}</>}
-                  </button>
-                )}
-              </div>
-
-              {(gallery.length > 1 || video) && (
-                <div className="media-thumbs" role="group" aria-label={t.galleryLabel}>
-                  {gallery.map((item, index) => {
-                    const current = !showVideo && item === activeImage
-                    return (
-                      <button
-                        key={item.view}
-                        type="button"
-                        className={`media-thumb${current ? ' is-active' : ''}`}
-                        aria-pressed={current}
-                        aria-label={t.photoLabel(index + 1, gallery.length)}
-                        onClick={() => { setMediaIndex(index); setShowVideo(false) }}
-                      >
-                        <img src={item.image.src} srcSet={item.image.srcSet} sizes="72px" width={item.image.width} height={item.image.height} alt="" loading="lazy" decoding="async" />
-                      </button>
-                    )
-                  })}
-                  {video && (
-                    <button
-                      type="button"
-                      className={`media-thumb media-thumb--video${showVideo ? ' is-active' : ''}`}
-                      aria-pressed={showVideo}
-                      aria-label={t.watchVideo}
-                      onClick={() => setShowVideo(true)}
-                    >
-                      <img src={video.poster} width={video.width} height={video.height} alt="" loading="lazy" decoding="async" />
-                      <span className="media-thumb__play" aria-hidden="true">▶</span>
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="modal-content">
-              <p className="eyebrow">{categoryLabel(activeProduct)}</p>
-              <h2 id="product-modal-title" className="modal-code">{activeProduct.code}</h2>
-              {activeProduct.price == null
-                ? <span className="modal-price">{t.priceSoon}</span>
-                : <span className="modal-price" aria-live="polite"><bdi>{formatPrice(unitPriceFor(activeProduct, withShayla))}</bdi></span>}
-              <fieldset>
-                <legend>{t.size}</legend>
-                <div className="size-grid">
-                  {standardSizes.map((item) => (
-                    <button className={size === item ? 'selected' : ''} aria-pressed={size === item} type="button" key={item} onClick={() => setSize(item)}>{item}</button>
-                  ))}
-                  <button className={`size-grid__custom${size === 'custom' ? ' selected' : ''}`} aria-pressed={size === 'custom'} type="button" onClick={() => setSize('custom')}>{t.customSize}</button>
-                </div>
-              </fieldset>
-              {size === 'custom' && (
-                <label className="field"><span>{t.customSize}</span><input value={customSize} onChange={(event) => setCustomSize(event.target.value)} placeholder={t.customSizePlaceholder} /></label>
-              )}
-              <div className="field-group">
-                <label className="field">
-                  <span>{t.color}</span>
-                  <input
-                    value={color}
-                    onChange={(event) => setColor(event.target.value)}
-                    placeholder={t.colorPlaceholder}
-                    aria-describedby={activeProduct.colorOnRequest ? 'color-on-request' : undefined}
-                  />
-                </label>
-                {activeProduct.colorOnRequest && <p className="field-hint" id="color-on-request">{t.colorOnRequest}</p>}
-              </div>
-              {activeProduct.shayla ? (
-                <label className="shayla-option">
-                  <input type="checkbox" checked={withShayla} onChange={(event) => setWithShayla(event.target.checked)} />
-                  <span>{t.shaylaOption(activeProduct.shayla.price, shaylaSizeLabel(t, activeProduct.shayla.size))}</span>
-                </label>
-              ) : null}
-              {shaylaCopy && withShayla ? (
-                <div className="field-group">
-                  <label className="field">
-                    <span>{shaylaCopy.label}</span>
-                    <input
-                      value={shaylaDetail}
-                      onChange={(event) => setShaylaDetail(event.target.value)}
-                      placeholder={t.confirmOnWhatsApp}
-                      aria-describedby={shaylaCopy.note ? 'shayla-detail-note' : undefined}
-                    />
-                  </label>
-                  {shaylaCopy.note && <p className="field-hint" id="shayla-detail-note">{shaylaCopy.note}</p>}
-                </div>
-              ) : null}
-              <button className="button button--primary button--full" type="button" onClick={addToCart}>{t.addToBag}</button>
-              <p className="modal-note">{t.orderNote}</p>
-            </div>
-          </section>
-        </div>
-      )}
-
+      {/* The order: lines, the items subtotal, what the store still confirms, and a preview of the
+          WhatsApp message before WhatsApp opens. Nothing is sent until the shopper presses Send in
+          WhatsApp itself. */}
       <aside className={`cart-drawer ${cartOpen ? 'cart-drawer--open' : ''}`} aria-hidden={!cartOpen} aria-label={t.bag}>
         <div className="cart-header"><div><p className="eyebrow">Viscose Design</p><h2>{t.bag} <sup>{cartCount}</sup></h2></div><button type="button" onClick={() => setCartOpen(false)} aria-label={t.close}>×</button></div>
         <div className="cart-body">
-          {cart.length === 0 ? (
+          {order.length === 0 ? (
             <div className="empty-cart"><Logo compact /><p>{t.emptyBag}</p><a href="#/new" onClick={() => setCartOpen(false)}>{t.explore}</a></div>
-          ) : cart.map((item) => {
-            const thumb = productByCode(item.code)?.gallery[0].image
-            return (
-              <article className="cart-item" key={item.key}>
-                <div className="cart-item-thumb">
-                  {thumb && <img src={thumb.src} srcSet={thumb.srcSet} sizes="80px" width={thumb.width} height={thumb.height} alt="" loading="lazy" decoding="async" />}
-                </div>
-                <div className="cart-item-info">
-                  <strong>{item.code}</strong><span>{t.size}: {item.size || t.customSize}</span><span>{t.color}: {item.color || t.confirmOnWhatsApp}</span>
-                  {typeof item.shayla === 'boolean' && <span>{t.shayla}: {item.shayla ? t.shaylaYes(item.shaylaPrice, shaylaSizeLabel(t, item.shaylaSize)) : t.shaylaNo}</span>}
-                  {item.shayla && item.shaylaDetailType && <span>{t.shaylaDetails[item.shaylaDetailType].label}: {item.shaylaDetail || t.confirmOnWhatsApp}</span>}
-                  {item.unitPrice != null && <span>{t.unitPrice}: <bdi>{formatPrice(item.unitPrice)}</bdi></span>}
-                  <div className="quantity-controls"><button type="button" onClick={() => changeQuantity(item.key, -1)}>−</button><span>{item.quantity}</span><button type="button" onClick={() => changeQuantity(item.key, 1)}>+</button></div>
-                  <button className="remove-button" type="button" onClick={() => removeItem(item.key)}>{t.remove}</button>
-                </div>
-              </article>
-            )
-          })}
+          ) : (
+            <>
+              {order.map((item) => (
+                <OrderLine
+                  key={item.key}
+                  item={item}
+                  t={t}
+                  onQuantity={(amount) => setOrder((current) => changeQuantity(current, item.key, amount))}
+                  onRemove={() => setOrder((current) => current.filter((line) => line.key !== item.key))}
+                />
+              ))}
+              <div className="order-totals">
+                {subtotal != null && (
+                  <dl><div className="order-totals__subtotal"><dt>{t.itemsSubtotal}</dt><dd><bdi>{formatPrice(subtotal)}</bdi></dd></div></dl>
+                )}
+                <p className="order-totals__note">{t.orderConfirmNote}</p>
+              </div>
+              <p className="order-hint">{t.subtotalNote}</p>
+              <button className="button button--primary button--full" type="button" aria-expanded={previewOpen} aria-controls="message-preview" onClick={showPreview}>{t.previewMessage}</button>
+              {previewOpen && (
+                <section className="message-preview" id="message-preview" ref={previewRef} aria-labelledby="message-preview-title">
+                  <h3 id="message-preview-title">{t.messagePreviewTitle}</h3>
+                  <p className="order-hint">{t.messagePreviewNote}</p>
+                  <div className="message-bubble"><p>{message}</p></div>
+                  <a className="button button--primary button--full" href={whatsappUrl} target="_blank" rel="noreferrer">{t.sendOrder}</a>
+                </section>
+              )}
+            </>
+          )}
         </div>
-        <div className="cart-footer"><p>{t.orderNote}</p>{cart.length > 0 && <a className="button button--primary button--full" href={whatsappUrl} target="_blank" rel="noreferrer">{t.sendOrder}</a>}</div>
+        <div className="cart-footer">
+          {order.length > 0
+            ? <button className="button button--ghost button--full" type="button" onClick={() => setCartOpen(false)}>{t.continueShopping}</button>
+            : <p>{t.orderNote}</p>}
+        </div>
       </aside>
 
       {cartOpen && <button className="drawer-backdrop" type="button" onClick={() => setCartOpen(false)} aria-label={t.close} />}

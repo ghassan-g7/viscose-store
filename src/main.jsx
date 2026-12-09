@@ -5,6 +5,7 @@ import './clean-routing'
 import './press-feedback'
 import './runtime-audit'
 import './styles.css'
+import './product-page.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

@@ -10,11 +10,35 @@ Front-end storefront for **Viscose Design**, focused on occasion and everyday mu
 - Everyday collection: B2 (32 OMR)
 - Sizes: 50, 52, 54, 56, 57 + custom size
 - Customer-entered preferred color, with optional shayla per product
-- Product details with a photo gallery; A1, A2 and B2 also have a video that plays silently on a loop after "Watch video"
-- Order bag that sends the complete order to WhatsApp
+- A page per design at its own shareable address: `/a1`, `/a2`, `/b1` and `/b2` (`?view=closeup`
+  opens on the embroidery close-up; the close-up tiles link there). All four use one template
+  (`src/ProductPage.jsx`, `src/product-page.css`). On a phone the first screen holds the name, a
+  "see the embroidery" shortcut, the photo, every view and a pinned order bar; on desktop the photo
+  sits beside the details. Product cards open these pages, and each page links the other designs.
+  `public/404.html` and `src/clean-routing.js` list the same addresses
+- Views: A1 full piece, on the model, close-up, video; A2 full piece, bodice and sleeves, close-up,
+  video; B1 on the model (the seated photo, until a full-length photo is available), front, close-up;
+  B2 full piece, close-up, video. A video plays silently on a loop once its view is open, with a
+  pause / play button and no browser controls; with reduced motion it waits for Play
+- No size is preselected: the order bar guides the shopper to the sizes first, and a custom size
+  asks them to confirm they will send their measurements on WhatsApp
+- Product details list the embroidery, the color, the fabric and "Made to order. Delivery
+  available." Each piece's fabric, as the store confirmed it, is in `confirmedFabric` in
+  `src/copy.js`; a piece without one shows no fabric row. There is no length row, since each piece
+  is made to order. What the store has not confirmed (such as the size chart) is shown as
+  pending, never filled in
+- One order for the whole site, kept in this browser (`src/order.js`, localStorage key
+  `viscose-order`): it survives a reload and stays in step across open tabs. The order panel shows
+  each line, the items subtotal (pieces and shaylas), a note that delivery is available and that
+  the tailoring time, delivery fee and order total are confirmed on WhatsApp, and a preview of the
+  WhatsApp message, which ends by asking the store to confirm those three. Nothing is sent until the
+  shopper presses Send in WhatsApp
 - Instagram link
 - Responsive layout for desktop and mobile; on phones and tablets the header keeps the logo,
   language switch and order bag on one row, with all six page links in a three-by-two grid below
+  (on product pages below 900 px the links wait behind a Menu button in that row, so the photo
+  keeps the first screen; they open as a panel over the page and close with the button, Escape,
+  a tap outside, the order bag or a page change)
 - Touch feedback (`src/press-feedback.js`): the moment a finger touches a product, collection or
   close-up card, a header page link or a filter chip, it lifts slightly with a soft gold glow, which
   clears on release or as soon as the touch becomes a scroll; the glow alone with reduced motion,
