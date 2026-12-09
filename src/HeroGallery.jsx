@@ -1,14 +1,14 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState } from 'react'
 import { images } from './media'
 
 // The home hero's photo frame turns through one photo per design on its own, with no control: A2
-// first, then A1, B1 and B2, and round again. Every TURN_MS the next photo starts to fade in over
-// the one before it (over .35s, in the CSS); A2's turn starts once it has loaded. A2 loads at once;
-// each other photo is requested while the one before it is on screen, and comes in once it has
-// loaded and decoded, so nothing fades in half-drawn. A photo that fails to load is hidden and
-// passed over, and one still loading PATIENCE_MS after its turn (FIRST_PATIENCE_MS for A2) is
-// passed over until it arrives, so the loop never stalls. With reduced motion the frame keeps a
-// still photo, A2, and loads no other.
+// first, then A1, B1 and B2, and round again. Every TURN_MS the next photo comes in: it fades in
+// over the one before it (over .35s, in the CSS), or, with reduced motion, it replaces it at once,
+// with no fade. A2's turn starts once it has loaded. A2 loads at once; each other photo is
+// requested while the one before it is on screen, and comes in once it has loaded and decoded, so
+// nothing appears half-drawn. A photo that fails to load is hidden and passed over, and one still
+// loading PATIENCE_MS after its turn (FIRST_PATIENCE_MS for A2) is passed over until it arrives,
+// so the loop never stalls.
 const TURN_MS = 3000
 const PATIENCE_MS = 6000
 // A2 loads along with the rest of the page, so on a slow connection it is given longer.
@@ -30,15 +30,6 @@ const SLIDES = [
 // more width to stay sharp.
 const sizes = (zoom) => `(max-width: 899px) ${Math.round(88 * zoom)}vw, ${Math.round(46 * zoom)}vw`
 
-// Reduced motion, followed live: turned on, the photos stop where they are; turned off, they turn.
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
-const reducedMotion = () => Boolean(window.matchMedia?.(REDUCED_MOTION).matches)
-const followReducedMotion = (onChange) => {
-  const query = window.matchMedia?.(REDUCED_MOTION)
-  query?.addEventListener?.('change', onChange)
-  return () => query?.removeEventListener?.('change', onChange)
-}
-
 const withIndex = (set, index) => (set.has(index) ? set : new Set(set).add(index))
 
 // A photo's state, once it has one: 'ready' (loaded and decoded), 'failed' (could not load) or
@@ -56,7 +47,6 @@ const nextPhoto = (from, status) => {
 }
 
 export default function HeroGallery({ t }) {
-  const playing = !useSyncExternalStore(followReducedMotion, reducedMotion)
   const [shown, setShown] = useState(0) // the photo on screen
   const [requested, setRequested] = useState(() => new Set([0]))
   const [status, setStatus] = useState({}) // photo index -> 'ready', 'failed' or 'late'
@@ -64,9 +54,9 @@ export default function HeroGallery({ t }) {
 
   const next = nextPhoto(shown, status)
   const shownReady = status[shown] === 'ready'
-  // The photo on screen failed or is late: move on as soon as there is another, even when still.
+  // The photo on screen failed or is late: move on as soon as there is another.
   const shownGone = passedOver(status[shown])
-  const due = shownGone || (playing && held === shown)
+  const due = shownGone || held === shown
   // The photo the gallery is waiting for: the one on screen until it loads (only ever A2, at first),
   // then the next once it is due.
   const awaited = status[shown] === undefined ? shown : due && next !== -1 && status[next] !== 'ready' ? next : -1
@@ -76,15 +66,15 @@ export default function HeroGallery({ t }) {
 
   // Request the next photo while this one is on screen (at once, if this one is gone).
   useEffect(() => {
-    if (next !== -1 && (shownGone || (playing && shownReady))) setRequested((set) => withIndex(set, next))
-  }, [next, shownGone, playing, shownReady])
+    if (next !== -1 && (shownGone || shownReady)) setRequested((set) => withIndex(set, next))
+  }, [next, shownGone, shownReady])
 
-  // Each turn lasts TURN_MS from the moment its photo began to fade in (A2's, from when it loaded).
+  // Each turn lasts TURN_MS from the moment its photo came in (A2's, from when it loaded).
   useEffect(() => {
-    if (!playing || !shownReady) return undefined
+    if (!shownReady) return undefined
     const timer = setTimeout(() => setHeld(shown), TURN_MS)
     return () => clearTimeout(timer)
-  }, [playing, shown, shownReady])
+  }, [shown, shownReady])
 
   // Then move on, as soon as the next photo is ready.
   useEffect(() => {
