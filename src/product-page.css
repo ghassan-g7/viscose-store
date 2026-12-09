@@ -1,8 +1,8 @@
 /* ---------- Product pages ----------
    /a1, /a2, /b1 and /b2 share one layout (src/ProductPage.jsx). On a phone the first screen holds
    the product name and the embroidery shortcut, the photo, every view and the order bar. On these
-   pages the six page links give way to the photo below 900 px: the logo still leads home, and the
-   other designs are linked under the form. */
+   pages the six page links move into a compact header menu below 900 px, so the photo fits; the
+   logo still leads home, and the other designs are linked under the form. */
 
 :root {
   --bar-h: 76px;
@@ -194,10 +194,31 @@ dialog.sheet::backdrop { background: rgba(36, 16, 47, .5); }
   .product-views button:not([aria-current="true"]):hover, .size-options label:hover span { border-color: var(--plum); }
 }
 
-/* ---------- Phones and tablets ---------- */
+/* ---------- Phones and tablets ----------
+   The header scrolls away with the page, and the six page links wait behind the menu button beside
+   the language switch. It opens them as a panel over the top of the page, so the photo, the views
+   and the order bar keep their places; the panel closes with Escape, a tap outside, a page change
+   or the order bag (App.jsx). */
+.menu-button { display: none; }
+
 @media (max-width: 899px) {
-  .app--product .site-header { position: static; }
+  .app--product .site-header { position: relative; } /* not sticky, but above the page for the open menu */
+  .app--product .site-header__inner { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .app--product .header-actions { grid-column: 3; }
+  .app--product .menu-button {
+    grid-row: 1; grid-column: 2; display: inline-flex; align-items: center; gap: 6px;
+    min-height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); background: transparent;
+    font-size: .85rem; white-space: nowrap;
+  }
+  .app--product .menu-button:hover, .app--product .menu-button[aria-expanded="true"] { border-color: var(--plum); }
+  .app--product .menu-button[aria-expanded="true"] { background: var(--white); }
+  .app--product .menu-button svg { flex: 0 0 auto; color: var(--plum); }
   .app--product .nav { display: none; }
+  .app--product .site-header--menu-open .nav {
+    display: grid; position: absolute; top: 100%; inset-inline: 0; gap: 8px; padding: 12px var(--gutter) 14px;
+    border-bottom: 1px solid var(--line); background: var(--ivory); box-shadow: 0 16px 28px rgba(36, 16, 47, .14);
+  }
+  .app--product .site-header--menu-open .nav a { min-height: 44px; }
 }
 
 /* ---------- Desktop: the photo beside the details; the order bar keeps its place ---------- */

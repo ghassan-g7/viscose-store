@@ -8,6 +8,7 @@ export const copy = {
   ar: {
     nav: ['الرئيسية', 'الجديد', 'المجموعات', 'عن فسكوز', 'الأقمشة', 'تواصل'],
     navLabel: 'التنقل الرئيسي',
+    menu: 'القائمة',
     homeLabel: 'الصفحة الرئيسية لـ Viscose Design',
     announcement: 'طلبات مخصصة بالألوان والمقاسات',
     heroTitle: 'الجودة في أدق التفاصيل.',
@@ -194,6 +195,7 @@ export const copy = {
   en: {
     nav: ['Home', 'New', 'Collections', 'About', 'Fabrics', 'Contact'],
     navLabel: 'Primary navigation',
+    menu: 'Menu',
     homeLabel: 'Viscose Design home',
     announcement: 'Custom colors & sizing available',
     heroTitle: 'Quality in every detail.',

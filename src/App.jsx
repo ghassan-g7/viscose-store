@@ -61,6 +61,18 @@ function BagIcon() {
   )
 }
 
+// Three lines while the menu is closed, a cross while it is open.
+function MenuIcon({ open }) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+      <path
+        d={open ? 'M6.5 6.5l11 11M17.5 6.5l-11 11' : 'M4.5 7h15M4.5 12h15M4.5 17h15'}
+        fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 // Responsive photo: every processed width is in srcSet, and `sizes` describes the slot it fills.
 function Picture({ image, alt, sizes, className, eager = false }) {
   return (
@@ -249,7 +261,10 @@ function App() {
   const [order, setOrder] = useState(readSavedOrder)
   const [cartOpen, setCartOpen] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const previewRef = useRef(null)
+  const headerRef = useRef(null)
+  const menuButtonRef = useRef(null)
 
   const t = copy[lang]
   const rtl = lang === 'ar'
@@ -262,6 +277,7 @@ function App() {
       setPage(getRoute())
       setCollectionFilter(getQuery().get('collection'))
       setViewParam(getQuery().get('view'))
+      setMenuOpen(false)
       window.scrollTo({ top: 0, behavior: 'instant' })
     }
     window.addEventListener('hashchange', onHashChange)
@@ -296,7 +312,35 @@ function App() {
     if (previewOpen) previewRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' })
   }, [previewOpen])
 
+  // The page menu on phone-width product pages closes with Escape (focus returns to its button),
+  // with a tap anywhere outside the header (the tap still does its own job, such as choosing a
+  // view), when the page changes, and when the screen widens to the desktop header.
+  useEffect(() => {
+    if (!menuOpen) return undefined
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape') return
+      setMenuOpen(false)
+      menuButtonRef.current?.focus()
+    }
+    const onPointerDown = (event) => {
+      if (!headerRef.current?.contains(event.target)) setMenuOpen(false)
+    }
+    const desktop = window.matchMedia('(min-width: 900px)')
+    const onWidth = () => {
+      if (desktop.matches) setMenuOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    desktop.addEventListener('change', onWidth)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+      desktop.removeEventListener('change', onWidth)
+    }
+  }, [menuOpen])
+
   const openCart = () => {
+    setMenuOpen(false)
     setPreviewOpen(false)
     setCartOpen(true)
   }
@@ -522,14 +566,30 @@ function App() {
         <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">@viscose_design</a>
       </div>
 
-      <header className="site-header">
+      <header className={`site-header${menuOpen ? ' site-header--menu-open' : ''}`} ref={headerRef}>
         <div className="site-header__inner shell">
           <a className="brand-link" href="#/home" aria-label={t.homeLabel}>
             <Logo compact />
             <span className="brand-link__name">Viscose Design</span>
           </a>
 
-          <nav className="nav" aria-label={t.navLabel}>
+          {/* Product pages below 900 px keep the photo on the first screen, so the six page links
+              move behind this button (product-page.css). It comes just before the links, so Tab
+              moves from it into the open menu. */}
+          {pageProduct && (
+            <button
+              ref={menuButtonRef}
+              className="menu-button"
+              type="button"
+              aria-expanded={menuOpen}
+              aria-controls="site-nav"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <MenuIcon open={menuOpen} /><span>{t.menu}</span>
+            </button>
+          )}
+
+          <nav className="nav" id="site-nav" aria-label={t.navLabel}>
             {routes.map((route, index) => (
               <a className={page === route ? 'active' : ''} aria-current={page === route ? 'page' : undefined} key={route} href={`#/${route}`}>{t.nav[index]}</a>
             ))}

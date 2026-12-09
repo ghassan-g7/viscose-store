@@ -32,7 +32,9 @@ Front-end storefront for **Viscose Design**, focused on occasion and everyday mu
 - Instagram link
 - Responsive layout for desktop and mobile; on phones and tablets the header keeps the logo,
   language switch and order bag on one row, with all six page links in a three-by-two grid below
-  (on product pages below 900 px the page links give way to the photo; the logo still leads home)
+  (on product pages below 900 px the links wait behind a Menu button in that row, so the photo
+  keeps the first screen; they open as a panel over the page and close with the button, Escape,
+  a tap outside, the order bag or a page change)
 - Touch feedback (`src/press-feedback.js`): the moment a finger touches a product, collection or
   close-up card, a header page link or a filter chip, it lifts slightly with a soft gold glow, which
   clears on release or as soon as the touch becomes a scroll; the glow alone with reduced motion,
