@@ -124,9 +124,9 @@ h3 { font-size: 1.08rem; font-weight: 600; line-height: 1.3; }
 }
 
 /* ---------- Home hero ----------
-   One frosted-glass card holds the A2 photo and the copy side by side (stacked on phones). The
-   card's translucent warm-ivory surface blurs a gentle tonal gradient behind it; the photo sits
-   inside the card, above the glass, so it stays crisp. */
+   One frosted-glass card holds the photo gallery and the copy side by side (stacked on phones).
+   The card's translucent warm-ivory surface blurs a gentle tonal gradient behind it; the photos
+   sit inside the card, above the glass, so they stay crisp. */
 .hero {
   padding-block: clamp(14px, 2.4vw, 40px);
   background:
@@ -146,8 +146,39 @@ h3 { font-size: 1.08rem; font-weight: 600; line-height: 1.3; }
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   .hero__card { background: rgba(255, 252, 247, .9); }
 }
-.hero__media { grid-row: 1; margin: 0; overflow: hidden; border-radius: 10px; background: var(--sand); }
-.hero__media img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+.hero__media { position: relative; grid-row: 1; margin: 0; overflow: hidden; border-radius: 10px; background: var(--sand); }
+/* The gallery: one photo per design (A2, A1, B1, B2), all stacked in the one frame, so the frame,
+   and the copy beside or below it, never moves. The incoming photo fades in over the outgoing one,
+   which stays in place beneath it until the fade is over. Each photo's framing (--focus, the point
+   that stays put, and --zoom) is set per design in src/HeroGallery.jsx. */
+.hero-gallery__photos { position: absolute; inset: 0; }
+.hero-gallery__photo {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: var(--focus, 50% 40%);
+  transform: scale(var(--zoom, 1)); transform-origin: var(--focus, 50% 40%);
+  opacity: 0; transition: opacity 0s linear .35s;
+}
+.hero-gallery__photo.is-shown { z-index: 1; opacity: 1; transition: opacity .35s ease; }
+/* Small, quiet controls on a frosted pill at the foot of the photo: pause / play, then a dot per photo. */
+.hero-gallery__controls {
+  position: absolute; z-index: 2; inset-block-end: 10px; inset-inline: 0; width: max-content; margin-inline: auto;
+  display: flex; align-items: center; padding: 2px; border-radius: 999px;
+  background: rgba(255, 252, 247, .8);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 12px rgba(36, 16, 47, .14);
+}
+.hero-gallery__controls button {
+  display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--plum);
+}
+.hero-gallery__controls button:focus-visible { outline-offset: -2px; }
+.hero-gallery__dot::before {
+  content: ''; width: 7px; height: 7px; border-radius: 4px; background: rgba(59, 18, 95, .45);
+  transition: width .35s ease, background-color .35s ease;
+}
+.hero-gallery__dot:hover::before { background: rgba(59, 18, 95, .75); }
+.hero-gallery__dot[aria-current="true"]::before { width: 18px; background: var(--plum); }
 .hero__copy { grid-row: 2; display: grid; justify-items: start; align-content: center; gap: 14px; }
 .hero h1 { font-size: clamp(2.3rem, 3.4vw, 3.25rem); line-height: 1.04; }
 .rtl .hero h1 { font-size: clamp(1.7rem, 2.5vw, 2.4rem); line-height: 1.35; }

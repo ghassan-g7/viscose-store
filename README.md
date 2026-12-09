@@ -6,6 +6,10 @@ Front-end storefront for **Viscose Design**, focused on occasion and everyday mu
 
 - Arabic / English interface, mirrored layouts for right-to-left and left-to-right
 - Real garment photography and short product videos; the brand's plum, gold, ivory, cream and sand palette for everything else
+- Home hero: one photo of each design in the same frame, A2, A1, B1, B2 and round again, each fully
+  in view for 2 s with a 350 ms crossfade between them (`src/HeroGallery.jsx`). A2 shows at once and
+  each next photo loads while the one before it is on screen. Dots pick a photo (and pause the loop);
+  a small button pauses and plays it. With reduced motion it starts paused
 - Occasion collection: A1 (36 OMR), A2 (48 OMR), B1 (43 OMR)
 - Everyday collection: B2 (32 OMR)
 - Sizes: 50, 52, 54, 56, 57 + custom size
@@ -75,9 +79,11 @@ it to each product. All files were made from copies of the original shoot files:
 | B1 | B1.HEIC (seated) | IMG_2668 (front), IMG_2668 (rope-cord yoke close-up) | — |
 | B2 | B2.HEIC (at the door) | IMG_2778 (panel, cuffs and lace) | IMG_2784 (0–4.45 s) |
 
-Editorial photos: the home hero is the IMG_2724 frame at 1.35 s (`hero-a2`, A2 on its hanger at the
-carved arch: the beaded yoke, sleeves and scalloped cuffs) under a frosted-glass copy panel, and the
-About page uses IMG_2666 (`a1-door`).
+Editorial photos: the home hero gallery opens on the IMG_2724 frame at 1.35 s (`hero-a2`, A2 on its
+hanger at the carved arch: the beaded yoke, sleeves and scalloped cuffs), then shows A1 on its hanger
+in a doorway (IMG_2666, `a1-door`), B1 from the front (`b1-front`) and B2 at the door (`b2-main`),
+A1 and B2 enlarged around the bodice so the embroidery reads as clearly as A2's. The About page
+uses IMG_2666 (`a1-door`) too.
 
 On phones and tablets each Collections card is one frosted-glass row (like the home hero card) with a
 single photo, a taller 2:3 crop at 320 and 480 px wide: `a2-cover` (the IMG_2724 frame, hanger to below the cuffs) for Occasion and
