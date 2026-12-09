@@ -14,13 +14,13 @@ export const copy = {
     heroTitle: 'الجودة في أدق التفاصيل.',
     heroText: 'مخاوير للمناسبات ولكل يوم، بالمقاس واللون الذي تختارينه.',
     heroAlt: 'مخوار A2 الخردلي على علّاقة عند قوس خشبي منحوت، بتطريز زهور بالخرز حول الرقبة والأساور',
-    // The hero photo gallery: one photo per design, with dots to pick one and a pause / play button.
-    // A1's hero photo is framed closer than its full-length product photo, so it has its own alt text.
+    // The hero photo gallery: one photo per design, turning on its own, with a text button under it
+    // to pause and play. A1's hero photo is framed closer than its full-length product photo, so it
+    // has its own alt text.
     heroAltA1: 'مخوار A1 الأزرق الفاتح على علّاقة عند باب خشبي، بتطريز على الصدر والأساور',
     heroGalleryLabel: 'صور من المجموعة',
-    heroPhoto: (code) => `صورة ${code}`,
-    heroPause: 'إيقاف عرض الصور مؤقتًا',
-    heroPlay: 'تشغيل عرض الصور',
+    heroPause: 'إيقاف الصور مؤقتًا',
+    heroPlay: 'تشغيل الصور',
     explore: 'اكتشفي المجموعة',
     values: ['أقمشة مختارة', 'تفاصيل مدروسة', 'حسب ذوقك'],
     valuesLabel: 'قيم العلامة',
@@ -216,9 +216,8 @@ export const copy = {
     heroAlt: 'The mustard A2 mukhawar on a hanger at a carved wooden arch, with beaded floral embroidery around the neckline and cuffs',
     heroAltA1: 'The light blue A1 mukhawar on a hanger at a wooden door, with embroidery on the bodice and cuffs',
     heroGalleryLabel: 'Photos from the collection',
-    heroPhoto: (code) => `${code} photo`,
-    heroPause: 'Pause the photos',
-    heroPlay: 'Play the photos',
+    heroPause: 'Pause photos',
+    heroPlay: 'Play photos',
     explore: 'Explore the collection',
     values: ['Selected fabrics', 'Considered details', 'Made your way'],
     valuesLabel: 'Brand values',
