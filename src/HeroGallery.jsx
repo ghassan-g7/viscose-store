@@ -9,6 +9,10 @@ import { images } from './media'
 // nothing appears half-drawn. A photo that fails to load is hidden and passed over, and one still
 // loading PATIENCE_MS after its turn (FIRST_PATIENCE_MS for A2) is passed over until it arrives,
 // so the loop never stalls.
+// A2 is fetched at high priority, with nothing else from the frame. A1 is fetched at high priority
+// too, but only once A2 is ready, so it comes ahead of the photos further down the page instead of
+// after them, and the first change is not held up on a slow connection. The other photos wait
+// their turn at low priority.
 const TURN_MS = 3000
 const PATIENCE_MS = 6000
 // A2 loads along with the rest of the page, so on a slow connection it is given longer.
@@ -116,7 +120,7 @@ export default function HeroGallery({ t }) {
           alt={slide.alt(t)}
           aria-hidden={index === shown ? undefined : true}
           loading="eager"
-          fetchPriority={index === 0 ? 'high' : 'low'}
+          fetchPriority={index <= 1 ? 'high' : 'low'}
           decoding="async"
           onLoad={markReady(index)}
           onError={() => mark(index, 'failed')}
