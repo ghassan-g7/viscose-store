@@ -84,7 +84,6 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .product-price { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .product-price > span { color: var(--muted); font-size: .95rem; }
 .product-price bdi { color: var(--plum); font-size: 1.4rem; font-weight: 600; white-space: nowrap; }
-.product-price-note { margin-top: 4px; }
 /* What the store has not confirmed yet: a dashed pill, never a guessed value. */
 .pending {
   display: inline-block; padding: 0 10px; border: 1px dashed var(--line-strong); border-radius: 999px;

@@ -152,9 +152,12 @@ export const copy = {
     videoPlay: 'تشغيل',
     videoPause: 'إيقاف مؤقت',
     productInfoLabel: 'السعر وتفاصيل القطعة',
-    finalPriceNote: 'السعر النهائي يُؤكَّد من المتجر',
-    // Facts the store has not confirmed yet show as pending; none is guessed.
-    facts: { embroidery: 'التطريز', color: 'اللون', fabric: 'القماش', length: 'الطول', delivery: 'التفصيل والتوصيل' },
+    // Facts the store has not confirmed show as pending or stay hidden; none is guessed.
+    facts: { embroidery: 'التطريز', color: 'اللون', fabric: 'القماش', delivery: 'التفصيل والتوصيل' },
+    // The fabric of each piece by product code (A1, A2, B1, B2), added once the store confirms it.
+    // The fabric row shows only for the codes listed here.
+    confirmedFabric: {},
+    makingAndDelivery: 'التفصيل حسب الطلب، والتوصيل متوفر.',
     colorChangeable: 'يمكن تغييره حسب الطلب',
     pending: 'بانتظار تأكيد المتجر',
     sizeGuide: 'دليل المقاسات',
@@ -338,8 +341,9 @@ export const copy = {
     videoPlay: 'Play',
     videoPause: 'Pause',
     productInfoLabel: 'Price and garment details',
-    finalPriceNote: 'The store confirms the final price',
-    facts: { embroidery: 'Embroidery', color: 'Color', fabric: 'Fabric', length: 'Length', delivery: 'Making & delivery' },
+    facts: { embroidery: 'Embroidery', color: 'Color', fabric: 'Fabric', delivery: 'Making & delivery' },
+    confirmedFabric: {},
+    makingAndDelivery: 'Made to order. Delivery available.',
     colorChangeable: 'Can be changed on request',
     pending: 'Awaiting store confirmation',
     sizeGuide: 'Size guide',

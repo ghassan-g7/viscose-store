@@ -6,8 +6,8 @@ import { standardSizes } from './products'
    the product name, the embroidery shortcut, the photo, every view and the order bar. The shopper
    chooses the size deliberately (none is preselected); a custom size goes through an explicit
    "confirm my measurements on WhatsApp" step until the store publishes its measurement needs.
-   Facts the store has not confirmed (size chart, fabric, length, making and delivery, final price)
-   are marked as pending, never filled in. */
+   Facts the store has not confirmed (such as the size chart) are marked as pending, never filled
+   in; the fabric row appears only once the store confirms a fabric. */
 
 // Read live, so a change to the system setting applies the next time it matters.
 const reducedMotion = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
@@ -63,6 +63,8 @@ export default function ProductPage({ product, t, lang, initialView, onAdd, more
   const sizeGuideOpenerRef = useRef(null)
 
   const shaylaCopy = product.shayla?.detail ? t.shaylaDetails[product.shayla.detail] : null
+  // Shown only once the store confirms it (copy.*.confirmedFabric).
+  const fabric = t.confirmedFabric[product.code]
   const price = unitPrice(product, withShayla)
   const step = !size ? 'size' : size === 'custom' && !customConfirmed ? 'custom' : 'add'
   const position = items.findIndex((item) => item.view === current) + 1
@@ -267,13 +269,11 @@ export default function ProductPage({ product, t, lang, initialView, onAdd, more
               <span>{t.unitPrice}</span>
               <bdi aria-live="polite">{formatPrice(price)}</bdi>
             </p>
-            <p className="product-price-note"><Pending>{t.finalPriceNote}</Pending></p>
             <dl className="product-facts">
               <div><dt>{t.facts.embroidery}</dt><dd>{t.detailCaptions[product.code]}</dd></div>
               <div><dt>{t.facts.color}</dt><dd>{product.colorOnRequest ? t.colorChangeable : <Pending>{t.pending}</Pending>}</dd></div>
-              <div><dt>{t.facts.fabric}</dt><dd><Pending>{t.pending}</Pending></dd></div>
-              <div><dt>{t.facts.length}</dt><dd><Pending>{t.pending}</Pending></dd></div>
-              <div><dt>{t.facts.delivery}</dt><dd><Pending>{t.pending}</Pending></dd></div>
+              {fabric && <div><dt>{t.facts.fabric}</dt><dd>{fabric}</dd></div>}
+              <div><dt>{t.facts.delivery}</dt><dd>{t.makingAndDelivery}</dd></div>
             </dl>
           </section>
 

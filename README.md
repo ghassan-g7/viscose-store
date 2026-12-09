@@ -22,8 +22,10 @@ Front-end storefront for **Viscose Design**, focused on occasion and everyday mu
   pause / play button and no browser controls; with reduced motion it waits for Play
 - No size is preselected: the order bar guides the shopper to the sizes first, and a custom size
   asks them to confirm they will send their measurements on WhatsApp
-- What the store has not confirmed (size chart, fabric, length, making and delivery, final price) is
-  shown as pending, never filled in
+- Product details list the embroidery, the color and "Made to order. Delivery available." The
+  fabric row appears only once the store confirms a fabric (`confirmedFabric` in `src/copy.js`);
+  there is no length row, since each piece is made to order. What the store has not confirmed
+  (such as the size chart) is shown as pending, never filled in
 - One order for the whole site, kept in this browser (`src/order.js`, localStorage key
   `viscose-order`): it survives a reload and stays in step across open tabs. The order panel shows
   each line, the items subtotal (pieces and shaylas), delivery, making time and the final price as
